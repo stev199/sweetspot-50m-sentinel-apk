@@ -1,0 +1,70 @@
+{
+  "targetDevice": "Xiaomi Redmi Note 10 Pro (sweet)",
+  "soc": "Qualcomm Snapdragon 732G (SM7150-AC)",
+  "gpu": "Adreno 618",
+  "dsp": "Hexagon 688 (NNAPI)",
+  "acceleratorMode": "auto",
+  "sensitivity": {
+    "motionSensitivity": 54,
+    "minBlobAreaPct": 0.14,
+    "temporalPersistenceFrames": 3,
+    "trackConfirmFrames": 2,
+    "mlConfidence": 0.52,
+    "teleCropEnabled": true,
+    "teleCropZoom": 2.2,
+    "exposureCompensation": true,
+    "requireMotionOverlap": true,
+    "stationaryReject": true,
+    "fpsCap": 15,
+    "cooldownSec": 6,
+    "clipDurationSec": 5,
+    "autoSaveImage": true,
+    "autoSaveVideo": true
+  },
+  "calibratedProfile": null,
+  "rois": [
+    {
+      "id": "roi-gate-50m",
+      "name": "Zone A · Gate Approach (50m)",
+      "zoneType": "detect",
+      "x": 0.08,
+      "y": 0.28,
+      "w": 0.36,
+      "h": 0.44,
+      "enabled": true,
+      "classes": {
+        "person": true,
+        "vehicle": true,
+        "animal": true
+      },
+      "sensitivityMultiplier": 1,
+      "distanceMeters": 50,
+      "color": "#F59E0B"
+    },
+    {
+      "id": "roi-driveway-50m",
+      "name": "Zone B · Perimeter Lane",
+      "zoneType": "detect",
+      "x": 0.54,
+      "y": 0.32,
+      "w": 0.38,
+      "h": 0.42,
+      "enabled": true,
+      "classes": {
+        "person": true,
+        "vehicle": true,
+        "animal": false
+      },
+      "sensitivityMultiplier": 1,
+      "distanceMeters": 50,
+      "color": "#38BDF8"
+    }
+  ],
+  "push": {
+    "ntfyEnabled": false,
+    "ntfyServer": "https://ntfy.sh",
+    "ntfyTopic": "redmi-note10pro-sentinel",
+    "telegramEnabled": false,
+    "webhookEnabled": false
+  }
+}

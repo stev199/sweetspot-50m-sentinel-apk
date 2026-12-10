@@ -1,0 +1,95 @@
+name: Build Redmi Note 10 Pro Kotlin + Rust APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android NDK 27 & Platform 35
+        run: |
+          SDKMGR="$(command -v sdkmanager || ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | tail -n 1)"
+          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
+          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+
+      - name: Set up Rust (aarch64 + x86_64 android)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - name: Install cargo-ndk & build libsweetspot_rust_gate.so
+        run: |
+          cargo install cargo-ndk --locked
+          cd rust_gate
+          cargo ndk -t arm64-v8a -t x86_64 -o ../app/src/main/jniLibs build --release
+
+      - name: Download Quantized COCO SSD MobileNet TFLite Model
+        run: |
+          mkdir -p app/src/main/assets
+          curl -fsSL -o /tmp/coco_ssd.zip "https://storage.googleapis.com/download.tensorflow.org/models/tflite/coco_ssd_mobilenet_v1_1.0_quant_2018_06_29.zip"
+          unzip -o /tmp/coco_ssd.zip -d /tmp/coco_ssd
+          cp /tmp/coco_ssd/detect.tflite app/src/main/assets/ssd_mobilenet_v2_320.tflite
+          cp /tmp/coco_ssd/labelmap.txt app/src/main/assets/labelmap.txt
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Copy APK to Release Filename
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk SweetSpot50mSentinel-RedmiNote10Pro.apk
+
+      - name: Verify APK Launches Without Crash on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          disable-animations: true
+          script: |
+            adb install -r SweetSpot50mSentinel-RedmiNote10Pro.apk
+            adb shell pm grant com.sweetspot.sentinel50m android.permission.CAMERA || true
+            adb shell pm grant com.sweetspot.sentinel50m android.permission.POST_NOTIFICATIONS || true
+            adb logcat -c
+            adb shell am start -W -n com.sweetspot.sentinel50m/.MainActivity
+            sleep 12
+            PID=$(adb shell pidof com.sweetspot.sentinel50m | tr -d '')
+            echo "Running PID: $PID"
+            adb logcat -d | grep -E "AndroidRuntime|FATAL EXCEPTION|SweetSpot|sentinel50m" | tail -n 50 || true
+            test -n "$PID"
+            ! adb logcat -d | grep -q "FATAL EXCEPTION"
+
+      - name: Upload APK Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SweetSpot50mSentinel-RedmiNote10Pro-APK
+          path: SweetSpot50mSentinel-RedmiNote10Pro.apk
+
+      - name: Publish Direct APK GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.1
+          name: SweetSpot 50m Sentinel v1.0.1 (Redmi Note 10 Pro Kotlin + Rust)
+          files: SweetSpot50mSentinel-RedmiNote10Pro.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
