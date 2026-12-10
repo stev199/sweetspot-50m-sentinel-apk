@@ -73,7 +73,7 @@ jobs:
             adb logcat -c
             adb shell am start -W -n com.sweetspot.sentinel50m/.MainActivity
             sleep 12
-            PID=$(adb shell pidof com.sweetspot.sentinel50m | tr -d '')
+            PID=$(adb shell pidof com.sweetspot.sentinel50m | tr -d '\r')
             echo "Running PID: $PID"
             adb logcat -d | grep -E "AndroidRuntime|FATAL EXCEPTION|SweetSpot|sentinel50m" | tail -n 50 || true
             test -n "$PID"
